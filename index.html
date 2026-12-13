@@ -7,12 +7,14 @@
 body.modern{--bg:#1e1e2e;--fg:#cdd6f4;--g:#a6e3a1;--r:#f38ba8;--y:#f9e2af;--c:#89b4fa;--m:#6c7086;--b:#45475a;--og:#a6e3a1;--oc:#89b4fa}
 body.matrix{--bg:#000;--fg:#00cc33;--g:#00ff41;--r:#009922;--y:#66ff88;--c:#00ff41;--m:#006618;--b:#004d14;--og:#00ff41;--oc:#00ff41}
 body.matrix #out,body.matrix #pr{text-shadow:0 0 5px #00ff41}
-html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 "Cascadia Mono",Consolas,Menlo,monospace;
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 "Cascadia Mono",Consolas,Menlo,monospace;
 padding:max(18px,env(safe-area-inset-top,0px)) 18px max(18px,env(safe-area-inset-bottom,0px));box-sizing:border-box}
 #w{position:relative;height:100%;max-width:1000px;margin:0 auto;border:1px solid var(--m);border-radius:8px;overflow:hidden}
 #t{height:100%;display:flex;flex-direction:column;padding:44px 14px 10px;box-sizing:border-box;overflow-y:auto}
 #out div{white-space:pre-wrap;word-break:break-word}
 #pr{margin-top:6px}#pr>div:last-child{display:flex;white-space:pre}#pr .u{color:var(--c)}#pr .a{color:var(--g)}.og{color:var(--og)}.oc{color:var(--oc)}.ban{white-space:pre!important;font-size:min(15px,calc((100vw - 70px)/50.5));line-height:1.15;margin:2px 0;overflow-x:auto}
+html,body{height:100dvh}
+html{-webkit-text-size-adjust:100%}
 #in{background:none;border:0;outline:0;color:var(--fg);font:inherit;flex:1;min-width:0;caret-color:var(--g)}
 .g{color:var(--g)}.r{color:var(--r)}.y{color:var(--y)}.c{color:var(--c)}.m{color:var(--m)}.b{font-weight:700}
 #cfg{position:absolute;top:8px;right:10px;z-index:5}
