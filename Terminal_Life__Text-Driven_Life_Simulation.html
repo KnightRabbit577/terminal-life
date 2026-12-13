@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Terminal Life — Text-Driven Life Simulation</title>
+<style>
+:root{--bg:#0c0c0c;--fg:#cccccc;--g:#16c60c;--r:#e74856;--y:#f9f1a5;--c:#3a96dd;--m:#767676;--b:#3b3b3b;--og:#16c60c;--oc:#3a96dd}
+body.modern{--bg:#1e1e2e;--fg:#cdd6f4;--g:#a6e3a1;--r:#f38ba8;--y:#f9e2af;--c:#89b4fa;--m:#6c7086;--b:#45475a;--og:#a6e3a1;--oc:#89b4fa}
+body.matrix{--bg:#000;--fg:#00cc33;--g:#00ff41;--r:#009922;--y:#66ff88;--c:#00ff41;--m:#006618;--b:#004d14;--og:#00ff41;--oc:#00ff41}
+body.matrix #out,body.matrix #pr{text-shadow:0 0 5px #00ff41}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 "Cascadia Mono",Consolas,Menlo,monospace;
+padding:max(18px,env(safe-area-inset-top,0px)) 18px max(18px,env(safe-area-inset-bottom,0px));box-sizing:border-box}
+#w{position:relative;height:100%;max-width:1000px;margin:0 auto;border:1px solid var(--m);border-radius:8px;overflow:hidden}
+#t{height:100%;display:flex;flex-direction:column;padding:44px 14px 10px;box-sizing:border-box;overflow-y:auto}
+#out div{white-space:pre-wrap;word-break:break-word}
+#pr{margin-top:6px}#pr>div:last-child{display:flex;white-space:pre}#pr .u{color:var(--c)}#pr .a{color:var(--g)}.og{color:var(--og)}.oc{color:var(--oc)}.ban{white-space:pre!important;font-size:min(15px,calc((100vw - 70px)/50.5));line-height:1.15;margin:2px 0;overflow-x:auto}
+#in{background:none;border:0;outline:0;color:var(--fg);font:inherit;flex:1;min-width:0;caret-color:var(--g)}
+.g{color:var(--g)}.r{color:var(--r)}.y{color:var(--y)}.c{color:var(--c)}.m{color:var(--m)}.b{font-weight:700}
+#cfg{position:absolute;top:8px;right:10px;z-index:5}
+#cfg button{background:var(--bg);color:var(--fg);border:1px solid var(--b);font:inherit;padding:4px 10px;cursor:pointer;border-radius:4px}
+#cfg #gear:hover{border-color:var(--g)}
+#menu{display:none;position:absolute;right:0;white-space:nowrap;margin-top:4px;border:1px solid var(--b);background:var(--bg);border-radius:4px;padding:4px}
+#menu button{display:block;width:100%;text-align:left;border:0}
+#menu button:hover{color:var(--g)}
+</style></head><body>
+<div id="w"><div id="cfg"><button id="gear">⚙ Paramètres</button><div id="menu">
+<button data-t="">● Classique</button><button data-t="modern">● Moderne</button><button data-t="matrix">● Matrix / vieux terminal</button></div></div>
+<div id="t" onclick="document.getElementById('in').focus()"><div id="out"></div>
+<div id="pr"></div></div></div>
+<script>
+const out=document.getElementById('out'),inp=null;let I_;
+const E=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+const c=(k,t)=>`<span class="${k}">${t}</span>`;
+const f=n=>c('y',Math.floor(n).toLocaleString('fr-FR')+'€');
+const T=document.getElementById('t');
+function p(h=''){const d=document.createElement('div');d.innerHTML=h||'&nbsp;';out.appendChild(d);T.scrollTop=T.scrollHeight}
+function setPrompt(){const pr=document.getElementById('pr');
+pr.innerHTML=S?`<div class="u">╭─ User@${E(S.n)}</div><div class="a">╰─ ❯ <input id="in" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`
+:`<div class="og">╰─ ${pend?'Mode':'Pseudo'} ❯ <input id="in" autocomplete="off" spellcheck="false"></div>`;
+I_=document.getElementById('in');I_.focus();I_.onkeydown=key}
+let S=null,pend=null,hist=[],hi=0;
+const RT=['Bronze','Argent','Or','Platine','Diamant'],R=[];
+RT.forEach(t=>['IV','III','II','I'].forEach(n=>R.push(t+' '+n)));R.push('Maître','Grand Maître','Challenger');
+const rp=i=>S.d?Math.round(500*5000**(i/(R.length-1))/10)*10:Math.round(150*1.4**i/10)*10;
+const K=()=>S.d?4:1,G=()=>S.d?1e8:1e6;
+const H=[['studio','Studio',500,2],['appart','Appartement',3000,10],['maison','Maison',15000,40],['villa','Villa',80000,200],['manoir','Manoir',400000,900]];
+const IT=[['canape','meuble','Canapé en cuir',300,1],['lit','meuble','Lit king size',1200,3],['tv','meuble','TV 4K murale',800,2],['cuisine','meuble','Cuisine équipée',2500,6],
+['potager','jardin','Potager bio',400,3],['koi','jardin','Bassin à poissons koï ✦',2500,9],['piscine','jardin','Piscine à débordement',9000,25],
+['velo','vehicule','Vélo électrique',200,2],['voiture','vehicule','Voiture',6000,12],['sport','vehicule','Voiture de sport',60000,120],
+['observatoire','gadget','Dôme-observatoire ✦',12000,45],['majordome','gadget','Robot majordome ✦',30000,100],['hologramme','gadget','Jardin holographique ✦',70000,230]];
+const CATS={immo:'Immobilier (maisons)',rang:'Rangs classés',meuble:'Meubles',jardin:'Jardin',vehicule:'Véhicules',gadget:'Gadgets high-tech'};
+const inc=()=>(S.h>=0?H[S.h][3]:0)+IT.filter(i=>S.o[i[0]]).reduce((a,i)=>a+i[4],0);
+const save=()=>{try{localStorage.setItem('tls_'+S.n,JSON.stringify(S))}catch(e){}};
+function add(n){S.m+=n;if(S.m>=G()&&!S.w){S.w=1;p();p(c('g b','★ FÉLICITATIONS ! Vous avez atteint '+G().toLocaleString('fr-FR')+'€ : vous êtes officiellement riche ! ★'));p(c('m','Continuez à jouer pour monter encore plus haut.'))}}
+function bet(a,cmd){const n=a==='all'?S.m:Math.floor(Number(a));
+if(!(n>0)){p(c('r','Usage : ')+cmd+' &lt;mise&gt;  (ou "all")');return 0}
+if(n>S.m){p(c('r','Pas assez d’argent : vous avez ')+f(S.m));return 0}return n}
+function rank(){return S.r<0?c('m','Sans rang'):c('y',R[S.r])}
+const C={
+help:['help [page]','Affiche l’aide, 10 commandes par page',a=>{const k=Object.keys(C),pg=Math.max(1,Math.min(+a[0]||1,Math.ceil(k.length/10)));
+p(c('c b',`── Aide (page ${pg}/${Math.ceil(k.length/10)}) ──`));k.slice((pg-1)*10,pg*10).forEach(x=>p(c('g',E(C[x][0].replace(/&lt;/g,'<').replace(/&gt;/g,'>').padEnd(20)))+C[x][1]));
+if(pg*10<k.length)p(c('m',`Tapez "help ${pg+1}" pour la suite.`))}],
+money:['money','Affiche votre argent',()=>p('Vous avez '+f(S.m))],
+work:['work','Travaillez pour gagner un salaire (délai 10 s)',()=>{const d=10000-(Date.now()-S.k);if(d>0)return p(c('r',`Vous êtes fatigué… réessayez dans ${Math.ceil(d/1000)} s.`));
+S.k=Date.now();const g=15+Math.floor(Math.random()*21)+(S.r+1)*4+(S.h+1)*8;add(g);p('Vous avez travaillé et gagné '+f(g)+'. Total : '+f(S.m))}],
+collect:['collect','Récupère les revenus passifs de votre maison',()=>{const mn=Math.min(Date.now()-S.t,72e5)/6e4,g=inc()*mn;S.t=Date.now();
+if(g<1)return p(c('m','Rien à collecter pour l’instant. Améliorez votre maison pour générer des revenus !'));add(g);p('Revenus passifs collectés : '+f(g)+' (max. 2 h cumulées). Total : '+f(S.m))}],
+coinflip:['coinflip &lt;mise&gt;','Pile ou face : 1 chance sur 2 de gagner 3× la mise',a=>{const n=bet(a[0],'coinflip');if(!n)return;S.m-=n;
+if(Math.random()<.5){add(3*n);S.wn++;p('🪙 PILE ! '+c('g','Gagné ')+f(3*n)+' !')}else{S.ls++;p('🪙 FACE… '+c('r','Perdu ')+f(n)+'.')}p('Solde : '+f(S.m))}],
+dice:['dice &lt;mise&gt; [1-6]','Dé à 6 faces : 1 chance sur 6 de gagner 10× la mise',a=>{const n=bet(a[0],'dice');if(!n)return;const ch=Math.floor(+a[1])||1+Math.floor(Math.random()*6);
+if(ch<1||ch>6)return p(c('r','Choisissez un nombre entre 1 et 6.'));S.m-=n;const r=1+Math.floor(Math.random()*6);p(`🎲 Vous pariez sur ${ch}… le dé donne ${c('c b',r)} !`);
+if(r===ch){add(10*n);S.wn++;p(c('g','JACKPOT ! ')+'Vous gagnez '+f(10*n)+' !')}else{S.ls++;p(c('r','Perdu ')+f(n)+'.')}p('Solde : '+f(S.m))}],
+shop:['shop [catégorie]','Liste les catégories ou les articles d’une catégorie',a=>{const k=(a[0]||'').toLowerCase();
+if(!k){p(c('c b','── Boutique ──'));Object.keys(CATS).forEach(x=>p(c('g',x.padEnd(10))+CATS[x]));return p(c('m','Tapez "shop &lt;catégorie&gt;" puis "buy &lt;id&gt;". ✦ = objet original'))}
+if(!CATS[k])return p(c('r','Catégorie inconnue. Tapez "shop".'));p(c('c b','── '+CATS[k]+' ──'));
+if(k==='rang')R.forEach((x,i)=>p(`${i===S.r+1?c('g','▶'):' '} ${(i<=S.r?c('m',x+' (obtenu)'):x).padEnd(10)}  ${f(rp(i))}`));
+else if(k==='immo')H.forEach((x,i)=>p(`${c('g',x[0].padEnd(8))} ${x[1].padEnd(12)} ${f(x[2]*K())}  +${x[3]}€/min ${i<=S.h?c('m','(obtenu)'):''}`));
+else IT.filter(x=>x[1]===k).forEach(x=>p(`${c('g',x[0].padEnd(13))} ${x[2].padEnd(26)} ${f(x[3]*K())}  +${x[4]}€/min ${S.o[x[0]]?c('m','(possédé)'):''}`));
+if(k==='rang')p(c('m','Les rangs s’achètent dans l’ordre : "buy rang".'))}],
+buy:['buy &lt;id&gt;','Achète un article ("buy rang" pour le rang suivant)',a=>{const id=(a[0]||'').toLowerCase();if(!id)return p(c('r','Usage : buy &lt;id&gt;  (voir "shop")'));
+const pay=(n,t)=>{if(n>S.m)return p(c('r',`Il vous manque ${f(n-S.m)} pour ${t}.`)),0;S.m-=n;return 1};
+if(id==='rang'){if(S.r>=R.length-1)return p(c('y','Vous êtes déjà Challenger !'));if(pay(rp(S.r+1),R[S.r+1])){S.r++;p(c('g','Nouveau rang : ')+rank()+' ! Votre salaire augmente.')}return}
+const h=H.findIndex(x=>x[0]===id);if(h>=0){if(h<=S.h)return p(c('r','Vous avez déjà ce logement ou mieux.'));if(h>S.h+1)return p(c('r','Achetez d’abord : '+H[S.h+1][1]+'.'));
+if(pay(H[h][2]*K(),H[h][1])){S.h=h;p(c('g','Bienvenue dans votre nouveau logement : ')+H[h][1]+' !')}return}
+const it=IT.find(x=>x[0]===id);if(!it)return p(c('r','Article introuvable. Tapez "shop".'));if(S.o[id])return p(c('r','Vous possédez déjà cet objet.'));
+if(it[1]!=='vehicule'&&S.h<0)return p(c('r','Il vous faut d’abord un logement ("shop immo").'));
+if(pay(it[3]*K(),it[2])){S.o[id]=1;p(c('g','Acheté : ')+it[2]+' ! Revenu +'+it[4]+'€/min')}}],
+house:['house','État de votre maison',()=>{p(c('c b','── Votre maison ──'));p('Logement : '+(S.h<0?c('m','aucun (sans-abri)'):c('y',H[S.h][1])));
+p('Revenu passif : '+c('g',inc()+'€/min'));if(S.h<H.length-1)p(c('m','Prochaine amélioration : '+H[S.h+1][1]+' ('+(H[S.h+1][2]*K()).toLocaleString('fr-FR')+'€)'))}],
+inv:['inv','Liste vos objets et améliorations',()=>{const l=IT.filter(x=>S.o[x[0]]);p(c('c b','── Inventaire ──'));if(!l.length)return p(c('m','Vide.'));l.forEach(x=>p('• '+x[2]+c('m',' ['+x[1]+']')))}],
+rank:['rank','Affiche votre rang',()=>p('Rang : '+rank()+(S.r<R.length-1?c('m','  (suivant : '+R[S.r+1]+' — '+rp(S.r+1).toLocaleString('fr-FR')+'€)'):''))],
+stats:['stats','Résumé de votre partie',()=>{p(c('c b','── Statistiques ──'));p('Joueur  : '+E(S.n));p('Argent  : '+f(S.m));p('Rang    : '+rank());p('Revenu  : '+c('g',inc()+'€/min'));p('Paris   : '+c('g',S.wn+' gagnés')+' / '+c('r',S.ls+' perdus'));
+p('Mode     : '+(S.d?c('r','Difficile'):'Normal'));p('Objectif : '+f(G())+' '+c('m','('+Math.min(100,S.m/G()*100).toFixed(1)+'%)'))}],
+save:['save','Sauvegarde la partie (aussi automatique)',()=>{save();p(c('g','Partie sauvegardée.'))}],
+theme:['theme &lt;nom&gt;','Change le thème : classique, moderne, matrix',a=>{const m={classique:'',moderne:'modern',matrix:'matrix'},k=(a[0]||'').toLowerCase();if(!(k in m))return p('Thèmes : classique, moderne, matrix');setTheme(m[k]);p(c('g','Thème appliqué.'))}],
+clear:['clear','Efface l’écran',()=>{out.innerHTML=''}],
+reset:['reset','Efface votre sauvegarde (confirmation requise)',a=>{if(a[0]==='confirm'){localStorage.removeItem('tls_'+S.n);S=null;out.innerHTML='';boot();return}p(c('r','Attention : tapez "reset confirm" pour tout effacer.'))}]};
+function setTheme(t){document.body.className=t;try{localStorage.setItem('tls_theme',t)}catch(e){}}
+function run(line){const a=line.trim().split(/\s+/).filter(Boolean);if(!a.length)return;const k=a.shift().toLowerCase();
+if(C[k])C[k][2](a);else p(c('r',`'${E(k)}' n’est pas une commande reconnue. Tapez "help".`));save()}
+function start(n,sv,d){S=sv||{n,m:100,r:-1,h:-1,o:{},t:Date.now(),k:0,wn:0,ls:0,w:0,d:d||0,v:1};S.n=n;pend=null;
+if(!S.v){if(S.r===21)S.r=22;S.v=1;S.d=0}
+p(c('g','Bienvenue, '+E(n)+' !')+(sv?' Partie restaurée.':' Vous démarrez avec '+f(100)+(S.d?' — '+c('r','mode Difficile')+'.':'.')));p(c('m','Tapez "help" pour voir les commandes.'));setPrompt()}
+function key(e){if(e.key==='Enter'){const v=I_.value;I_.value='';
+if(!S&&pend){const d=v.trim().toLowerCase();if(d==='1'||d==='normal')return start(pend,null,0);if(d==='2'||d==='difficile'||d==='hard')return start(pend,null,1);return p(c('r','Tapez 1 (Normal) ou 2 (Difficile).'))}
+if(!S){const n=v.trim().replace(/[^\w\-]/g,'').slice(0,16);if(!n)return p(c('r','Pseudo invalide (lettres, chiffres, _ et -).'));
+let sv=null;try{sv=JSON.parse(localStorage.getItem('tls_'+n))}catch(x){}
+if(sv)return start(n,sv);pend=n;p();p(c('c b','Choisissez votre difficulté :'));p(c('g','  1')+' · Normal     — objectif 1 000 000€');p(c('r','  2')+' · Difficile  — objectif 100 000 000€, prix gonflés, rangs très chers');setPrompt();return;
+}
+p(`<span class="u c">╭─ User@${E(S.n)}</span>\n<span class="a g">╰─ ❯ </span>${E(v)}`);if(v.trim())hist.push(v);hi=hist.length;run(v);I_.focus()}
+else if(e.key==='ArrowUp'){e.preventDefault();if(hi>0)I_.value=hist[--hi]}
+else if(e.key==='ArrowDown'){e.preventDefault();I_.value=hi<hist.length-1?hist[++hi]:(hi=hist.length,'')}}
+const BAN=String.raw` _____  _____  ____   __  __  ___  _   _    _     _        _      ___  _____  _____ 
+|_   _|| ____||  _ \ |  \/  ||_ _|| \ | |  / \   | |      | |    |_ _||  ___|| ____|
+  | |  |  _|  | |_) || |\/| | | | |  \| | / _ \  | |      | |     | | | |_   |  _|  
+  | |  | |___ |  _ < | |  | | | | | |\  |/ ___ \ | |___   | |___  | | |  _|  | |___ 
+  |_|  |_____||_| \_\|_|  |_||___||_| \_/_/   \_\|_____|  |_____||___||_|    |_____|`;
+function boot(){const d=document.createElement('div');d.className='ban og b';d.textContent=BAN;out.appendChild(d);p();p(c('oc','Text-Driven Life Simulation')+c('m',' — achetez, améliorez, devenez riche.'));p();p('Entrez votre pseudo :');setPrompt()}
+document.getElementById('gear').onclick=()=>{const m=document.getElementById('menu');m.style.display=m.style.display==='block'?'none':'block'};
+document.querySelectorAll('#menu button').forEach(b=>b.onclick=()=>{setTheme(b.dataset.t);document.getElementById('menu').style.display='none';I_&&I_.focus()});
+try{document.body.className=localStorage.getItem('tls_theme')||''}catch(e){}
+boot();
+</script></body></html>
